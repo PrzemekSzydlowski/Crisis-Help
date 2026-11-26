@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Gotowi</title>
+<title>Crisis Help</title>
 <style>
   :root{
     --bg:#12161C; --card:#1B2129; --card2:#232B35; --line:#2E3742;
@@ -91,7 +91,7 @@
 </style>
 </head>
 <body>
-<header><h1 id="title">Gotowi</h1><span class="tag">● offline</span></header>
+<header><h1 id="title">Crisis Help</h1><span class="tag">● offline</span></header>
 <main id="view"></main>
 
 <button class="fab" id="fab" style="display:none">+ Dodaj</button>
@@ -112,7 +112,7 @@
 <script>
 "use strict";
 /* ====================== DANE ====================== */
-const KEY = "gotowi.v1";
+const KEY = "crisishelp.v1";
 const CATS = [
   {id:"woda",   name:"Woda",        ic:"💧"},
   {id:"jedz",   name:"Żywność",     ic:"🥫"},
@@ -237,7 +237,7 @@ function needs(){
 
 /* ====================== NAWIGACJA ====================== */
 let tab = "start", zapasyCat = "all", zapasySearch = "", guideSearch = "";
-const TITLES = {start:"Gotowi", zapasy:"Zapasy", listy:"Listy kontrolne", poradnik:"Poradnik", sos:"SOS i kontakty"};
+const TITLES = {start:"Crisis Help", zapasy:"Zapasy", listy:"Listy kontrolne", poradnik:"Poradnik", sos:"SOS i kontakty"};
 function go(t){
   tab = t;
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
@@ -340,8 +340,8 @@ function renderStart(){
 }
 
 function exportData(){
-  const json = JSON.stringify({app:"gotowi", v:1, date:new Date().toISOString(), data:S}, null, 1);
-  const name = "gotowi-kopia-" + new Date().toISOString().slice(0,10) + ".json";
+  const json = JSON.stringify({app:"crisishelp", v:1, date:new Date().toISOString(), data:S}, null, 1);
+  const name = "crisis-help-kopia-" + new Date().toISOString().slice(0,10) + ".json";
   if (hasAndroid()) Android.saveBackup(json, name);
   else { const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([json],{type:"application/json"})); a.download=name; a.click(); }
 }
@@ -355,7 +355,7 @@ function importData(e){
       if (!Array.isArray(d.items)) throw 0;
       if (!confirm("Zastąpić obecne dane danymi z kopii?")) return;
       localStorage.setItem(KEY, JSON.stringify(d)); load(); render(); toast("Kopia wczytana");
-    } catch(err){ toast("To nie jest plik kopii Gotowi"); }
+    } catch(err){ toast("To nie jest plik kopii Crisis Help"); }
   };
   r.readAsText(f);
 }

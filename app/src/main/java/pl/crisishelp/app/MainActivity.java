@@ -1,4 +1,4 @@
-package pl.gotowi.app;
+package pl.crisishelp.app;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;

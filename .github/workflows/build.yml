@@ -27,16 +27,16 @@ jobs:
         run: gradle assembleRelease --no-daemon
 
       - name: Zmień nazwę pliku
-        run: cp app/build/outputs/apk/release/app-release.apk Gotowi.apk
+        run: cp app/build/outputs/apk/release/app-release.apk CrisisHelp.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Gotowi
-          path: Gotowi.apk
+          name: CrisisHelp
+          path: CrisisHelp.apk
 
       - name: Opublikuj do pobrania (Releases)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.${{ github.run_number }}
-          name: Gotowi v1.${{ github.run_number }}
-          files: Gotowi.apk
+          name: Crisis Help v1.${{ github.run_number }}
+          files: CrisisHelp.apk

@@ -1,4 +1,4 @@
-# Gotowi – aplikacja kryzysowa (offline)
+# Crisis Help – aplikacja kryzysowa (offline)
 
 Aplikacja na Androida, która działa **w 100% bez internetu** (nie ma nawet uprawnienia INTERNET).
 

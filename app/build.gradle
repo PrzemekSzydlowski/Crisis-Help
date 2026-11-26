@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'pl.gotowi.app'
+    namespace 'pl.crisishelp.app'
     compileSdk 34
 
     defaultConfig {
-        applicationId "pl.gotowi.app"
+        applicationId "pl.crisishelp.app"
         minSdk 26
         targetSdk 34
         // numer wersji rośnie z każdym budowaniem na GitHubie
