@@ -98,6 +98,7 @@
 
 <nav id="nav">
   <button data-tab="start"><span class="ic">🏠</span>Start</button>
+  <button data-tab="ile"><span class="ic">🧮</span>Przelicznik</button>
   <button data-tab="zapasy"><span class="ic">📦</span>Zapasy</button>
   <button data-tab="listy"><span class="ic">✅</span>Listy</button>
   <button data-tab="poradnik"><span class="ic">📖</span>Poradnik</button>
@@ -145,6 +146,8 @@ const PRESETS = [
   {name:"Leki przeciwbólowe",  cat:"leki", unit:"opak.", per:0}
 ];
 
+const NEW_APTECZKA = ["Leki przeciwzapalne i przeciwwymiotne","Opatrunki na oparzenia","Maseczki FFP3"];
+const NEW_DOM = ["Wiadro z pokrywą (awaryjne WC)","Podpaski, pieluchy (jeśli potrzebne)","Taśma, folia – do uszczelniania okien","Ładowarki i pasujące kable"];
 const DEFAULT_LISTS = {
   plecak: {name:"Plecak ewakuacyjny", items:[
     "Kopie dokumentów w wodoodpornej torebce","Gotówka w drobnych nominałach","Woda 2–3 l na osobę",
@@ -174,7 +177,7 @@ function freshState(){
   for (const k in DEFAULT_LISTS) lists[k] = {name:DEFAULT_LISTS[k].name, items:DEFAULT_LISTS[k].items.map(t => ({t, done:false}))};
   return {
     items: [],
-    house: {adults:2, kids:0, pets:0, days:14, wA:3, wK:2, wP:1, kA:2000, kK:1500},
+    house: {adults:2, kids:0, babies:0, pets:0, days:3, w:3, wP:1, kA:2000, kK:1500, kB:800, cook:true},
     lists, curList:"plecak",
     contacts: [],
     plan: {meet1:"", meet2:"", notes:""}
@@ -187,6 +190,13 @@ function load(){
   const f = freshState();
   for (const k in f) if (S[k] === undefined) S[k] = f[k];
   for (const k in f.house) if (S.house[k] === undefined) S.house[k] = f.house[k];
+  // v2: jedna norma wody dla każdej osoby (3 l wg Poradnika bezpieczeństwa) + nowe pozycje z poradnika
+  if (!S.v2){
+    S.house.w = 3; delete S.house.wA; delete S.house.wK;
+    const addTo = (id, arr) => { const l = S.lists[id]; if (!l) return; for (const t of arr) if (!l.items.some(x => x.t === t)) l.items.push({t, done:false}); };
+    addTo("apteczka", NEW_APTECZKA); addTo("dom", NEW_DOM);
+    S.v2 = true;
+  }
 }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ toast("Błąd zapisu!"); } }
 
@@ -228,16 +238,17 @@ function totals(){
   }
   return {water, kcal};
 }
+function people(){ const h = S.house; return num(h.adults) + num(h.kids) + num(h.babies); }
 function needs(){
   const h = S.house;
-  const waterDay = num(h.adults)*num(h.wA) + num(h.kids)*num(h.wK) + num(h.pets)*num(h.wP);
-  const kcalDay  = num(h.adults)*num(h.kA) + num(h.kids)*num(h.kK);
+  const waterDay = people()*num(h.w, 3) + num(h.pets)*num(h.wP);
+  const kcalDay  = num(h.adults)*num(h.kA) + num(h.kids)*num(h.kK) + num(h.babies)*num(h.kB);
   return {waterDay, kcalDay};
 }
 
 /* ====================== NAWIGACJA ====================== */
 let tab = "start", zapasyCat = "all", zapasySearch = "", guideSearch = "";
-const TITLES = {start:"Crisis Help", zapasy:"Zapasy", listy:"Listy kontrolne", poradnik:"Poradnik", sos:"SOS i kontakty"};
+const TITLES = {start:"Crisis Help", ile:"Przelicznik zapasów", zapasy:"Zapasy", listy:"Listy kontrolne", poradnik:"Poradnik", sos:"SOS i kontakty"};
 function go(t){
   tab = t;
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
@@ -246,7 +257,7 @@ function go(t){
   render();
   window.scrollTo(0,0);
 }
-function render(){ ({start:renderStart, zapasy:renderZapasy, listy:renderListy, poradnik:renderPoradnik, sos:renderSos})[tab](); }
+function render(){ ({start:renderStart, ile:renderIle, zapasy:renderZapasy, listy:renderListy, poradnik:renderPoradnik, sos:renderSos})[tab](); }
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => go(b.dataset.tab));
 
 window.goBack = function(){
@@ -292,7 +303,7 @@ function renderStart(){
   $("#view").innerHTML = `
     <div class="card">
       <h2>🎯 Gotowość domu na ${goal} dni</h2>
-      <div class="muted small">${h.adults} dor. · ${h.kids} dzieci · ${h.pets} zwierząt</div>
+      <div class="muted small">${h.adults} dor. · ${h.kids} dzieci · ${h.babies} niemowl. · ${h.pets} zwierząt · <span style="color:var(--accent2)" onclick="go('ile')">zmień ›</span></div>
       <hr>
       <div class="row"><span class="grow">💧 Woda: <b>${fmt(t.water)} l</b></span><span class="big">${fmt(wDays)}</span><span class="muted small">dni</span></div>
       ${bar(wDays)}
@@ -305,25 +316,7 @@ function renderStart(){
     </div>
     ${alerts}
     <div class="card"><h2>✅ Listy kontrolne</h2>${listsHtml}</div>
-    <details class="card" id="calc"><summary style="font-weight:700;list-style:none">🧮 Kalkulator – domownicy i normy ›</summary>
-      <div class="grid2">
-        <div><label>Dorośli</label><input type="number" min="0" inputmode="numeric" data-h="adults" value="${h.adults}"></div>
-        <div><label>Dzieci</label><input type="number" min="0" inputmode="numeric" data-h="kids" value="${h.kids}"></div>
-        <div><label>Zwierzęta</label><input type="number" min="0" inputmode="numeric" data-h="pets" value="${h.pets}"></div>
-        <div><label>Cel (dni)</label><input type="number" min="1" inputmode="numeric" data-h="days" value="${h.days}"></div>
-      </div>
-      <div class="muted small" style="margin-top:12px">Normy dzienne (możesz zmienić):</div>
-      <div class="grid2">
-        <div><label>Woda dorosły (l)</label><input type="number" step="0.5" data-h="wA" value="${h.wA}"></div>
-        <div><label>Woda dziecko (l)</label><input type="number" step="0.5" data-h="wK" value="${h.wK}"></div>
-        <div><label>Woda zwierzę (l)</label><input type="number" step="0.5" data-h="wP" value="${h.wP}"></div>
-        <div></div>
-        <div><label>kcal dorosły</label><input type="number" step="100" data-h="kA" value="${h.kA}"></div>
-        <div><label>kcal dziecko</label><input type="number" step="100" data-h="kK" value="${h.kK}"></div>
-      </div>
-      <div class="muted small" style="margin-top:10px">Potrzeba dziennie: <b>${fmt(n.waterDay)} l</b> wody i <b>${fmt(n.kcalDay,0)} kcal</b>.
-        Na ${goal} dni: <b>${fmt(n.waterDay*goal,0)} l</b> i <b>${fmt(n.kcalDay*goal/1000)} tys. kcal</b>.</div>
-    </details>
+    <button class="btn full" style="margin-bottom:12px" onclick="go('ile')">🧮 Przelicznik: ile potrzeba dla mojego domu?</button>
     <div class="card"><h2>💾 Kopia zapasowa</h2>
       <div class="muted small">Dane są tylko na tym telefonie. Rób kopię co jakiś czas – np. na kartę SD lub pendrive.</div>
       <div class="grid2" style="margin-top:10px">
@@ -333,9 +326,6 @@ function renderStart(){
       <input type="file" id="imp" accept="application/json,.json" style="display:none">
     </div>`;
 
-  document.querySelectorAll("[data-h]").forEach(inp => inp.onchange = () => {
-    S.house[inp.dataset.h] = Math.max(0, num(inp.value)); save(); renderStart(); $("#calc").open = true;
-  });
   $("#imp").onchange = importData;
 }
 
@@ -358,6 +348,132 @@ function importData(e){
     } catch(err){ toast("To nie jest plik kopii Crisis Help"); }
   };
   r.readAsText(f);
+}
+
+/* ====================== PRZELICZNIK ====================== */
+// Przykładowy koszyk – udział w kaloriach i kcal na 1 sztukę (wartości przybliżone)
+const BASKET = [
+  {n:"Konserwy mięsne / rybne (ok. 300 g)",   u:"puszek",  kcal:600,  share:.25},
+  {n:"Gotowe dania w słoikach / puszkach",    u:"szt.",    kcal:500,  share:.15},
+  {n:"Suchary / pieczywo chrupkie (ok. 225 g)",u:"opak.",  kcal:900,  share:.15},
+  {n:"Batony energetyczne / zbożowe (ok. 50 g)",u:"szt.",  kcal:220,  share:.10},
+  {n:"Masło orzechowe / orzechy (ok. 350 g)", u:"opak.",   kcal:2100, share:.10},
+  {n:"Owoce suszone / w puszce (ok. 400 g)",  u:"opak.",   kcal:500,  share:.08},
+  {n:"Miód / dżem / czekolada (ok. 300 g)",   u:"szt.",    kcal:1000, share:.07},
+  {n:"Kasza / ryż / makaron (1 kg) – gdy możesz gotować", u:"kg", kcal:3500, share:.10, cook:true}
+];
+function basket(kcalTotal){
+  const cook = S.house.cook !== false;
+  const list = BASKET.filter(b => cook || !b.cook);
+  const sum = list.reduce((a,b) => a + b.share, 0);
+  return list.map(b => ({...b, qty: kcalTotal > 0 ? Math.max(1, Math.ceil(kcalTotal * b.share / sum / b.kcal)) : 0}));
+}
+function renderIle(){
+  const h = S.house, n = needs(), t = totals();
+  const D = Math.max(1, num(h.days, 3)), P = people();
+  const water = n.waterDay * D, kcal = n.kcalDay * D;
+  const humanWater = P * num(h.w,3) * D, petWater = num(h.pets) * num(h.wP) * D;
+  const bk = basket(kcal);
+  const stepper = (k, label, sub) => `
+    <div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)">
+      <div class="grow"><div style="font-weight:600">${label}</div><div class="muted small">${sub}</div></div>
+      <div class="qty"><button data-dec="${k}">−</button><span style="font-size:20px">${num(h[k])}</span><button data-inc="${k}">+</button></div>
+    </div>`;
+  const pct = (have, need) => need > 0 ? Math.min(100, have/need*100) : 0;
+  const pbar = p => `<div class="bar"><i style="width:${p}%;background:${p>=100?"var(--ok)":p>=40?"var(--warn)":"var(--bad)"}"></i></div>`;
+
+  $("#view").innerHTML = `
+    <div class="card"><h2>👨‍👩‍👧‍👦 Kto jest w domu?</h2>
+      ${stepper("adults","Dorośli","w tym młodzież i seniorzy")}
+      ${stepper("kids","Dzieci","ok. 2–12 lat")}
+      ${stepper("babies","Niemowlęta","do ok. 2 lat")}
+      ${stepper("pets","Psy / koty","zwierzęta domowe")}
+      <div class="muted small" style="margin-top:10px">Razem: <b style="color:var(--text)">${P} ${P===1?"osoba":P>=2&&P<=4?"osoby":"osób"}</b>${num(h.pets)?` i ${num(h.pets)} zwierz.`:""}</div>
+    </div>
+
+    <div class="card"><h2>📅 Na ile dni?</h2>
+      <div class="chips" style="margin:0">
+        ${[3,7,14,30].map(d => `<button class="chip ${D===d?"on":""}" data-days="${d}">${d} dni${d===3?" (minimum)":""}</button>`).join("")}
+      </div>
+      <div class="muted small">Poradnik bezpieczeństwa zaleca zapasy na <b style="color:var(--text)">minimum 3 dni</b> (72 h). Warto rozbudować je do tygodnia lub dwóch.</div>
+    </div>
+
+    <div class="card"><h2>💧 Woda – potrzebujesz</h2>
+      <div class="row"><span class="big grow">${fmt(water,0)} l</span><span class="muted small" style="text-align:right">≈ ${Math.ceil(water/5)} butelek 5 l<br>lub ${Math.ceil(water/1.5)} butelek 1,5 l</span></div>
+      <div class="small" style="margin-top:6px">• Ludzie: ${P} × ${fmt(num(h.w,3))} l × ${D} dni = <b>${fmt(humanWater,0)} l</b> (do picia i gotowania)</div>
+      ${num(h.pets) ? `<div class="small">• Zwierzęta: ${num(h.pets)} × ${fmt(num(h.wP))} l × ${D} dni = <b>${fmt(petWater,0)} l</b></div>` : ""}
+      <div class="muted small" style="margin-top:6px">Do mycia i spłukiwania WC trzymaj dodatkowo wodę użytkową (np. kanistry, napełniona wanna).</div>
+      <hr><div class="row small"><span class="grow">Masz w zapasach: <b>${fmt(t.water)} l</b></span><span>${fmt(pct(t.water,water),0)}%</span></div>${pbar(pct(t.water,water))}
+    </div>
+
+    <div class="card"><h2>🥫 Jedzenie – potrzebujesz</h2>
+      <div class="row"><span class="big grow">${fmt(kcal/1000)} tys. kcal</span><span class="muted small">${fmt(n.kcalDay,0)} kcal / dzień</span></div>
+      <div class="muted small">Dorosły ${fmt(num(h.kA),0)}, dziecko ${fmt(num(h.kK),0)}, niemowlę ${fmt(num(h.kB),0)} kcal dziennie. Wybieraj żywność trwałą i gotową do zjedzenia.</div>
+      <label style="display:flex;align-items:center;gap:8px;color:var(--text);font-size:14px;margin-top:10px">
+        <input type="checkbox" id="cook" style="width:20px;height:20px" ${h.cook!==false?"checked":""}> Mam kuchenkę turystyczną (mogę gotować)</label>
+      <div class="muted small" style="margin:10px 0 4px">Przykładowy koszyk na ${D} dni:</div>
+      ${kcal > 0 ? bk.map(b => `<div class="row small" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="grow">${b.n}</span><b>${b.qty} ${b.u}</b></div>`).join("") : `<div class="muted small">Dodaj domowników.</div>`}
+      <div class="muted small" style="margin-top:6px">Ilości są orientacyjne – sprawdzaj kalorie na etykietach. Kupuj to, co i tak jecie.</div>
+      <hr><div class="row small"><span class="grow">Masz w zapasach: <b>${fmt(t.kcal/1000)} tys. kcal</b></span><span>${fmt(pct(t.kcal,kcal),0)}%</span></div>${pbar(pct(t.kcal,kcal))}
+    </div>
+
+    ${num(h.babies) ? `<div class="card"><h2>🍼 Dla niemowląt (${num(h.babies)})</h2><div class="small">
+      • Mleko modyfikowane lub jedzenie w słoiczkach na ${D} dni – według wieku dziecka<br>
+      • Woda do przygotowania mleka (wliczona wyżej)<br>
+      • Pieluchy: ok. <b>${num(h.babies)*6*D} szt.</b> (ok. 6 dziennie)<br>
+      • Chusteczki nawilżane, krem, butelka, smoczek, leki dla dzieci</div></div>` : ""}
+    ${num(h.pets) ? `<div class="card"><h2>🐾 Dla zwierząt (${num(h.pets)})</h2><div class="small">
+      • Karma na ${D} dni + woda (wliczona wyżej)<br>• Leki, smycz, transporter, miski</div></div>` : ""}
+
+    <div class="card"><h2>🧰 Do tego wg Poradnika bezpieczeństwa</h2><div class="small">
+      • <b>Apteczka</b>: leki stałe, przeciwbólowe, przeciwzapalne, przeciwwymiotne, przeciwbiegunkowe, gaza, bandaże, opatrunki na oparzenia, rękawiczki, środek antyseptyczny, opaska uciskowa, termometr, nożyczki, maseczki FFP3, folia termiczna<br>
+      • <b>Higiena</b>: papier toaletowy, chusteczki nawilżane, podpaski${num(h.babies)?", pieluchy":""}, środki dezynfekujące, worki na śmieci, wiadro z pokrywą<br>
+      • <b>Światło i łączność</b>: latarka, radio na baterie lub korbkę, naładowany telefon i powerbank, kable, baterie<br>
+      • <b>Ciepło</b>: koc lub śpiwór – ${P} szt. (po 1 na osobę), ciepłe ubrania<br>
+      • <b>Gotówka</b> w różnych nominałach<br>
+      • <b>Narzędzia</b>: taśma, folia do uszczelniania</div></div>
+
+    <div class="grid2">
+      <button class="btn" id="toList">🛒 Zrób listę zakupów</button>
+      <button class="btn sec" id="shareCalc">📤 Wyślij</button>
+    </div>
+    <details class="card" style="margin-top:12px"><summary style="font-weight:700;list-style:none">⚙️ Zmień normy ›</summary>
+      <div class="grid2">
+        <div><label>Woda / osoba / dzień (l)</label><input type="number" step="0.5" data-h="w" value="${h.w}"></div>
+        <div><label>Woda / zwierzę / dzień (l)</label><input type="number" step="0.5" data-h="wP" value="${h.wP}"></div>
+        <div><label>kcal dorosły</label><input type="number" step="100" data-h="kA" value="${h.kA}"></div>
+        <div><label>kcal dziecko</label><input type="number" step="100" data-h="kK" value="${h.kK}"></div>
+        <div><label>kcal niemowlę</label><input type="number" step="100" data-h="kB" value="${h.kB}"></div>
+        <div><label>Inna liczba dni</label><input type="number" min="1" data-h="days" value="${D}"></div>
+      </div>
+      <div class="muted small" style="margin-top:8px">Domyślnie: 3 l wody na osobę na dobę – zgodnie z Poradnikiem bezpieczeństwa (MON, MSWiA, RCB).</div>
+    </details>
+    <div class="muted small">Źródło zaleceń: rządowy „Poradnik bezpieczeństwa” (2025) – zapasy na min. 3 dni, min. 3 l wody na osobę na dobę, żywność gotowa do spożycia. Kalorie i koszyk to wartości orientacyjne.</div>`;
+
+  const set = (k, v) => { S.house[k] = Math.max(0, Math.min(99, v)); save(); const y = scrollY; renderIle(); scrollTo(0, y); };
+  document.querySelectorAll("[data-inc]").forEach(b => b.onclick = () => set(b.dataset.inc, num(h[b.dataset.inc]) + 1));
+  document.querySelectorAll("[data-dec]").forEach(b => b.onclick = () => set(b.dataset.dec, num(h[b.dataset.dec]) - 1));
+  document.querySelectorAll("[data-days]").forEach(b => b.onclick = () => set("days", num(b.dataset.days)));
+  document.querySelectorAll("[data-h]").forEach(inp => inp.onchange = () => { S.house[inp.dataset.h] = Math.max(inp.dataset.h==="days"?1:0, num(inp.value)); save(); renderIle(); });
+  $("#cook").onchange = e => { S.house.cook = e.target.checked; save(); const y = scrollY; renderIle(); scrollTo(0, y); };
+
+  const lines = () => {
+    const wMiss = Math.max(0, water - t.water), out = [];
+    out.push(`Woda: ${fmt(water,0)} l (≈ ${Math.ceil(water/5)} × 5 l)` + (t.water ? ` – mam ${fmt(t.water)} l, brakuje ${fmt(wMiss,0)} l` : ""));
+    bk.forEach(b => out.push(`${b.n}: ${b.qty} ${b.u}`));
+    if (num(h.babies)) out.push(`Pieluchy: ${num(h.babies)*6*D} szt.`, `Mleko modyfikowane / słoiczki na ${D} dni`);
+    if (num(h.pets)) out.push(`Karma dla zwierząt na ${D} dni`);
+    return out;
+  };
+  $("#toList").onclick = () => {
+    const id = "zakupy";
+    S.lists[id] = {name:`Zakupy na ${D} dni (${P} os.)`, items: lines().map(t => ({t, done:false}))};
+    S.curList = id; save(); toast("Lista zakupów gotowa"); go("listy");
+  };
+  $("#shareCalc").onclick = () => {
+    const txt = `ZAPASY NA ${D} DNI dla ${P} os.${num(h.pets)?` + ${num(h.pets)} zwierz.`:""}\n(wg Poradnika bezpieczeństwa: min. 3 l wody/os./dobę)\n\n` + lines().map(l => "• " + l).join("\n");
+    if (hasAndroid()) Android.shareText(txt); else { navigator.clipboard && navigator.clipboard.writeText(txt); toast("Skopiowano"); }
+  };
 }
 
 /* ====================== ZAPASY ====================== */
@@ -514,7 +630,7 @@ const GUIDE = [
 
 {ic:"🚱", t:"Brak wody i uzdatnianie", h:`
 <h4>Ile wody</h4><ul>
-<li>Licz ok. <b>3 litry na osobę dziennie</b> (picie + gotowanie). Do higieny potrzeba więcej – trzymaj osobny zapas wody użytkowej.</li>
+<li>Poradnik bezpieczeństwa zaleca <b>minimum 3 litry na osobę na dobę</b> (picie + gotowanie). Do higieny potrzeba więcej – trzymaj osobny zapas wody użytkowej.</li>
 <li>Gdy zapowiadają przerwę w dostawie – napełnij wannę, garnki i butelki.</li>
 <li>Awaryjne źródło w domu: woda w bojlerze/podgrzewaczu (zakręć dopływ, spuść kranikiem na dole) i zbiorniku spłuczki (tylko do celów higienicznych).</li></ul>
 <h4>Uzdatnianie wody niepewnej</h4><ol>
@@ -635,7 +751,7 @@ const GUIDE = [
 
 {ic:"🥫", t:"Jak robić i trzymać zapasy", h:`
 <ul>
-<li>Zacznij od <b>3 dni</b>, potem rozbudowuj do 7 i 14 dni.</li>
+<li>Rządowy Poradnik bezpieczeństwa zaleca zapasy na <b>minimum 3 dni (72 h)</b>. Potem rozbudowuj do 7 i 14 dni. Ile dokładnie dla Twojego domu – policzy zakładka <b>Przelicznik</b>.</li>
 <li>Kupuj to, co i tak jecie – wtedy łatwo rotować: zjadasz najstarsze, dokupujesz nowe (zasada: pierwsze weszło – pierwsze wyszło).</li>
 <li>Wybieraj produkty niewymagające lodówki i długiego gotowania: konserwy, kasze, ryż, makaron, płatki, suchary, orzechy, masło orzechowe, miód, dżem, mleko UHT, gotowe dania w słoikach.</li>
 <li>Pamiętaj o otwieraczu do puszek, soli, cukrze, kawie/herbacie.</li>
