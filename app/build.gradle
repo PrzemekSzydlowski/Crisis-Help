@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'pl.gotowi.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "pl.gotowi.app"
+        minSdk 26
+        targetSdk 34
+        // numer wersji rośnie z każdym budowaniem na GitHubie
+        def run = (System.getenv("GITHUB_RUN_NUMBER") ?: "0").toInteger()
+        versionCode 1 + run
+        versionName "1." + run
+    }
+
+    // Stały klucz w repozytorium, żeby każda nowa wersja instalowała się jako aktualizacja
+    signingConfigs {
+        own {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.own
+        }
+        debug {
+            signingConfig signingConfigs.own
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

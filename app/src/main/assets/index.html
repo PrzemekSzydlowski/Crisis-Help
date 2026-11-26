@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gotowi</title>
+<style>
+  :root{
+    --bg:#12161C; --card:#1B2129; --card2:#232B35; --line:#2E3742;
+    --text:#E8EDF2; --muted:#93A0AE; --accent:#F07A1A; --accent2:#FFB066;
+    --ok:#3DBE7A; --warn:#F2B233; --bad:#E5534B; --blue:#4A9EFF;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.4}
+  header{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 16px 10px;
+    display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+  header h1{font-size:20px;margin:0;flex:1}
+  header .tag{font-size:12px;color:var(--ok);border:1px solid var(--ok);border-radius:20px;padding:2px 8px}
+  main{padding:14px 14px 96px}
+  nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0E1217;border-top:1px solid var(--line);z-index:6}
+  nav button{flex:1;background:none;border:0;color:var(--muted);padding:8px 0 10px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
+  nav button .ic{font-size:21px;line-height:1.2}
+  nav button.on{color:var(--accent)}
+  nav button.sos .ic{color:var(--bad)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .card h2{font-size:16px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+  .muted{color:var(--muted)} .small{font-size:13px}
+  .row{display:flex;align-items:center;gap:10px}
+  .grow{flex:1;min-width:0}
+  .big{font-size:26px;font-weight:700}
+  .bar{height:10px;background:var(--card2);border-radius:6px;overflow:hidden;margin:6px 0 4px}
+  .bar i{display:block;height:100%;border-radius:6px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  button.btn{background:var(--accent);color:#1a0f05;border:0;border-radius:10px;padding:11px 14px;font-weight:700;font-size:15px}
+  button.btn.sec{background:var(--card2);color:var(--text);border:1px solid var(--line);font-weight:600}
+  button.btn.danger{background:var(--bad);color:#fff}
+  button.btn.full{width:100%}
+  input,select,textarea{width:100%;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 11px;font-size:16px;font-family:inherit}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
+  .chip{flex:none;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:20px;padding:7px 12px;font-size:14px}
+  .chip.on{background:var(--accent);color:#1a0f05;border-color:var(--accent);font-weight:600}
+  .item{display:flex;align-items:center;gap:10px;padding:11px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+  .item .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .badge{font-size:12px;border-radius:8px;padding:2px 7px;white-space:nowrap}
+  .b-ok{background:rgba(61,190,122,.15);color:var(--ok)}
+  .b-warn{background:rgba(242,178,51,.15);color:var(--warn)}
+  .b-bad{background:rgba(229,83,75,.18);color:var(--bad)}
+  .b-none{background:var(--card2);color:var(--muted)}
+  .qty{display:flex;align-items:center;gap:4px}
+  .qty button{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:18px}
+  .qty span{min-width:42px;text-align:center;font-weight:600}
+  .fab{position:fixed;right:16px;bottom:78px;z-index:7;background:var(--accent);color:#1a0f05;border:0;border-radius:28px;padding:14px 20px;font-weight:800;font-size:16px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  .check{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--line)}
+  .check:last-child{border-bottom:0}
+  .check .box{width:24px;height:24px;flex:none;border-radius:7px;border:2px solid var(--muted);display:flex;align-items:center;justify-content:center;font-weight:900;color:#1a0f05}
+  .check.done .box{background:var(--ok);border-color:var(--ok)}
+  .check.done .t{color:var(--muted);text-decoration:line-through}
+  .x{background:none;border:0;color:var(--muted);font-size:20px;padding:0 6px}
+  details.guide{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+  details.guide summary{list-style:none;padding:14px;font-weight:700;display:flex;gap:10px;align-items:center}
+  details.guide summary::-webkit-details-marker{display:none}
+  details.guide summary::after{content:"›";margin-left:auto;color:var(--muted);font-size:22px;transition:transform .2s}
+  details.guide[open] summary::after{transform:rotate(90deg)}
+  details.guide .body{padding:0 16px 14px;border-top:1px solid var(--line)}
+  details.guide h4{margin:14px 0 6px;color:var(--accent2)}
+  details.guide ul,details.guide ol{margin:6px 0;padding-left:20px}
+  details.guide li{margin:4px 0}
+  .warnbox{background:rgba(229,83,75,.12);border:1px solid rgba(229,83,75,.4);border-radius:10px;padding:10px 12px;margin:10px 0}
+  .tip{background:rgba(74,158,255,.1);border:1px solid rgba(74,158,255,.35);border-radius:10px;padding:10px 12px;margin:10px 0}
+  .sosbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .sosbtns button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:14px;padding:18px 8px;font-size:15px;font-weight:700}
+  .sosbtns button .ic{display:block;font-size:30px;margin-bottom:6px}
+  .sosbtns button.on{background:var(--accent);color:#1a0f05;border-color:var(--accent)}
+  .sosbtns button.red.on{background:var(--bad);color:#fff;border-color:var(--bad)}
+  .num{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line);color:var(--text);text-decoration:none}
+  .num:last-child{border-bottom:0}
+  .num b{font-size:20px;min-width:52px;color:var(--accent2)}
+  .num .call{margin-left:auto;font-size:20px}
+  #sheetBg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:none}
+  #sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--card);border-radius:18px 18px 0 0;padding:16px 16px 24px;max-height:88vh;overflow-y:auto;transform:translateY(105%);transition:transform .22s,visibility .22s;visibility:hidden}
+  #sheet.open{transform:none;visibility:visible}
+  #sheet h3{margin:0 0 6px}
+  #light{position:fixed;inset:0;z-index:30;display:none;align-items:flex-end;justify-content:center;padding-bottom:40px;color:#555;font-size:14px}
+  #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000;color:#fff;padding:10px 16px;border-radius:10px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none;font-size:14px}
+  .empty{text-align:center;color:var(--muted);padding:30px 10px}
+  .preset{display:inline-block;margin:0 6px 6px 0}
+  hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+</style>
+</head>
+<body>
+<header><h1 id="title">Gotowi</h1><span class="tag">● offline</span></header>
+<main id="view"></main>
+
+<button class="fab" id="fab" style="display:none">+ Dodaj</button>
+
+<nav id="nav">
+  <button data-tab="start"><span class="ic">🏠</span>Start</button>
+  <button data-tab="zapasy"><span class="ic">📦</span>Zapasy</button>
+  <button data-tab="listy"><span class="ic">✅</span>Listy</button>
+  <button data-tab="poradnik"><span class="ic">📖</span>Poradnik</button>
+  <button data-tab="sos" class="sos"><span class="ic">🆘</span>SOS</button>
+</nav>
+
+<div id="sheetBg"></div>
+<div id="sheet"></div>
+<div id="light">Dotknij, aby wyłączyć</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ====================== DANE ====================== */
+const KEY = "gotowi.v1";
+const CATS = [
+  {id:"woda",   name:"Woda",        ic:"💧"},
+  {id:"jedz",   name:"Żywność",     ic:"🥫"},
+  {id:"leki",   name:"Leki",        ic:"💊"},
+  {id:"hig",    name:"Higiena",     ic:"🧻"},
+  {id:"energia",name:"Energia/światło", ic:"🔋"},
+  {id:"inne",   name:"Inne",        ic:"🧰"}
+];
+const catOf = id => CATS.find(c => c.id === id) || CATS[5];
+
+// Gotowe podpowiedzi (kcal przybliżone – sprawdź etykietę)
+const PRESETS = [
+  {name:"Woda 5 l",            cat:"woda", unit:"butelka", per:5},
+  {name:"Woda 1,5 l",          cat:"woda", unit:"butelka", per:1.5},
+  {name:"Ryż 1 kg",            cat:"jedz", unit:"opak.", per:3500},
+  {name:"Kasza 1 kg",          cat:"jedz", unit:"opak.", per:3400},
+  {name:"Makaron 500 g",       cat:"jedz", unit:"opak.", per:1750},
+  {name:"Płatki owsiane 500 g",cat:"jedz", unit:"opak.", per:1850},
+  {name:"Konserwa mięsna 300 g",cat:"jedz",unit:"puszka", per:700},
+  {name:"Konserwa rybna 170 g",cat:"jedz", unit:"puszka", per:300},
+  {name:"Fasola w puszce 400 g",cat:"jedz",unit:"puszka", per:300},
+  {name:"Sucharki 225 g",      cat:"jedz", unit:"opak.", per:900},
+  {name:"Masło orzechowe 350 g",cat:"jedz",unit:"słoik", per:2100},
+  {name:"Czekolada 100 g",     cat:"jedz", unit:"szt.", per:530},
+  {name:"Miód 400 g",          cat:"jedz", unit:"słoik", per:1300},
+  {name:"Baterie AA",          cat:"energia", unit:"szt.", per:0},
+  {name:"Świeca",              cat:"energia", unit:"szt.", per:0},
+  {name:"Kartusz gazowy",      cat:"energia", unit:"szt.", per:0},
+  {name:"Papier toaletowy",    cat:"hig", unit:"rolka", per:0},
+  {name:"Leki przeciwbólowe",  cat:"leki", unit:"opak.", per:0}
+];
+
+const DEFAULT_LISTS = {
+  plecak: {name:"Plecak ewakuacyjny", items:[
+    "Kopie dokumentów w wodoodpornej torebce","Gotówka w drobnych nominałach","Woda 2–3 l na osobę",
+    "Jedzenie na 3 dni (gotowe do zjedzenia)","Apteczka + leki stałe na min. 7 dni","Latarka (najlepiej czołówka) + baterie",
+    "Naładowany powerbank + kabel","Radio na baterie lub na korbkę","Ciepłe ubranie, czapka, rękawiczki","Bielizna i skarpety na zmianę",
+    "Koc termiczny (NRC)","Scyzoryk / multitool","Zapałki w wodoodpornym opakowaniu, zapalniczka","Gwizdek",
+    "Środki higieny, papier toaletowy, chusteczki nawilżane","Maseczki ochronne","Papierowa mapa okolicy",
+    "Lista kontaktów na papierze","Notes i długopis","Taśma klejąca, worki na śmieci","Rękawice robocze","Zapasowe klucze do domu i auta"]},
+  dom: {name:"Dom – zapas na min. 3 dni", items:[
+    "Woda pitna (ok. 3 l na osobę dziennie)","Żywność niewymagająca lodówki i długiego gotowania","Kuchenka turystyczna + kartusze",
+    "Latarki, lampki, baterie","Świece i zapałki (z zachowaniem ostrożności)","Radio na baterie / korbkę",
+    "Gotówka w domu","Apteczka i leki stałe","Środki higieny, worki na śmieci","Ciepłe koce, śpiwory",
+    "Gaśnica i koc gaśniczy","Czujnik czadu (CO) i dymu na baterie","Karma dla zwierząt","Pojemniki/kanistry na wodę użytkową",
+    "Środek do uzdatniania wody / tabletki","Pełny bak w samochodzie","Naładowane powerbanki"]},
+  apteczka: {name:"Apteczka", items:[
+    "Bandaże elastyczne i dziane","Jałowe kompresy gazowe","Plastry z opatrunkiem i bez","Opaska uciskowa (staza taktyczna)",
+    "Środek do dezynfekcji ran","Rękawiczki jednorazowe","Nożyczki ratownicze","Koc termiczny (NRC)","Chusta trójkątna",
+    "Leki przeciwbólowe i przeciwgorączkowe","Leki przeciwbiegunkowe, elektrolity","Węgiel aktywowany","Termometr",
+    "Maseczka do sztucznego oddychania","Leki stałe domowników + lista dawek","Krem na oparzenia / żel hydrożelowy"]},
+  dokumenty: {name:"Dokumenty i ważne rzeczy", items:[
+    "Dowody osobiste / paszporty","Prawa jazdy, karta kierowcy","Akty urodzenia / małżeństwa (kopie)","Polisy ubezpieczeniowe",
+    "Dokumenty nieruchomości i auta","Lista leków i chorób domowników","Zapasowe klucze","Kopie dokumentów na pendrive (zaszyfrowane)"]}
+};
+
+function freshState(){
+  const lists = {};
+  for (const k in DEFAULT_LISTS) lists[k] = {name:DEFAULT_LISTS[k].name, items:DEFAULT_LISTS[k].items.map(t => ({t, done:false}))};
+  return {
+    items: [],
+    house: {adults:2, kids:0, pets:0, days:14, wA:3, wK:2, wP:1, kA:2000, kK:1500},
+    lists, curList:"plecak",
+    contacts: [],
+    plan: {meet1:"", meet2:"", notes:""}
+  };
+}
+let S;
+function load(){
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e){ S = null; }
+  if (!S || typeof S !== "object") S = freshState();
+  const f = freshState();
+  for (const k in f) if (S[k] === undefined) S[k] = f[k];
+  for (const k in f.house) if (S.house[k] === undefined) S.house[k] = f.house[k];
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ toast("Błąd zapisu!"); } }
+
+/* ====================== POMOCNICZE ====================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const num = (v, d=0) => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : d; };
+const fmt = (n, d=1) => (Math.round(n * 10**d) / 10**d).toLocaleString("pl-PL");
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.style.opacity=1; clearTimeout(toast._t); toast._t=setTimeout(()=>t.style.opacity=0, 2200); }
+window.toast = toast;
+const hasAndroid = () => typeof window.Android !== "undefined";
+
+function today(){ const d=new Date(); d.setHours(0,0,0,0); return d; }
+function daysLeft(exp){
+  if (!exp) return null;
+  const [y,m,dd] = exp.split("-").map(Number);
+  return Math.round((new Date(y, m-1, dd) - today()) / 86400000);
+}
+function expBadge(exp){
+  const d = daysLeft(exp);
+  if (d === null) return `<span class="badge b-none">bez daty</span>`;
+  if (d < 0)  return `<span class="badge b-bad">przeterminowane</span>`;
+  if (d <= 30) return `<span class="badge b-warn">${d === 0 ? "dziś" : d + " dni"}</span>`;
+  if (d <= 90) return `<span class="badge b-warn">${Math.round(d/7)} tyg.</span>`;
+  const [y,m] = exp.split("-");
+  return `<span class="badge b-ok">${m}.${y}</span>`;
+}
+
+/* ====================== OBLICZENIA ====================== */
+function totals(){
+  let water = 0, kcal = 0;
+  for (const it of S.items){
+    const q = num(it.qty), p = num(it.per);
+    const d = daysLeft(it.exp);
+    if (d !== null && d < 0) continue; // przeterminowane nie liczą się do zapasu
+    if (it.cat === "woda") water += q * p;
+    if (it.cat === "jedz") kcal  += q * p;
+  }
+  return {water, kcal};
+}
+function needs(){
+  const h = S.house;
+  const waterDay = num(h.adults)*num(h.wA) + num(h.kids)*num(h.wK) + num(h.pets)*num(h.wP);
+  const kcalDay  = num(h.adults)*num(h.kA) + num(h.kids)*num(h.kK);
+  return {waterDay, kcalDay};
+}
+
+/* ====================== NAWIGACJA ====================== */
+let tab = "start", zapasyCat = "all", zapasySearch = "", guideSearch = "";
+const TITLES = {start:"Gotowi", zapasy:"Zapasy", listy:"Listy kontrolne", poradnik:"Poradnik", sos:"SOS i kontakty"};
+function go(t){
+  tab = t;
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  $("#title").textContent = TITLES[t];
+  $("#fab").style.display = t === "zapasy" ? "block" : "none";
+  render();
+  window.scrollTo(0,0);
+}
+function render(){ ({start:renderStart, zapasy:renderZapasy, listy:renderListy, poradnik:renderPoradnik, sos:renderSos})[tab](); }
+document.querySelectorAll("#nav button").forEach(b => b.onclick = () => go(b.dataset.tab));
+
+window.goBack = function(){
+  if ($("#light").style.display === "flex"){ closeLight(); return true; }
+  if ($("#sheet").classList.contains("open")){ closeSheet(); return true; }
+  if (tab !== "start"){ go("start"); return true; }
+  return false;
+};
+
+/* ====================== START ====================== */
+function renderStart(){
+  const t = totals(), n = needs(), h = S.house;
+  const wDays = n.waterDay > 0 ? t.water / n.waterDay : 0;
+  const fDays = n.kcalDay  > 0 ? t.kcal  / n.kcalDay  : 0;
+  const goal = Math.max(1, num(h.days, 14));
+  const bar = (days) => {
+    const p = Math.min(100, days / goal * 100);
+    const col = p >= 100 ? "var(--ok)" : p >= 40 ? "var(--warn)" : "var(--bad)";
+    return `<div class="bar"><i style="width:${p}%;background:${col}"></i></div>`;
+  };
+  const wMiss = Math.max(0, n.waterDay*goal - t.water);
+  const kMiss = Math.max(0, n.kcalDay*goal - t.kcal);
+
+  const expired = S.items.filter(i => { const d = daysLeft(i.exp); return d !== null && d < 0; });
+  const soon = S.items.filter(i => { const d = daysLeft(i.exp); return d !== null && d >= 0 && d <= 30; })
+                      .sort((a,b) => daysLeft(a.exp) - daysLeft(b.exp));
+
+  let alerts = "";
+  if (expired.length || soon.length){
+    alerts = `<div class="card"><h2>⚠️ Daty ważności</h2>` +
+      [...expired, ...soon].slice(0,8).map(i => `<div class="row" style="padding:5px 0"><span class="grow">${catOf(i.cat).ic} ${esc(i.name)}</span>${expBadge(i.exp)}</div>`).join("") +
+      (expired.length + soon.length > 8 ? `<div class="muted small">…i więcej w zakładce Zapasy</div>` : "") +
+      `<div class="muted small" style="margin-top:6px">Wskazówka: zjadaj to, co się kończy, i odkupuj nowe (rotacja zapasów).</div></div>`;
+  }
+
+  const listsHtml = Object.entries(S.lists).map(([id,l]) => {
+    const done = l.items.filter(x => x.done).length, all = l.items.length || 1;
+    return `<div style="margin:8px 0" onclick="S.curList='${id}';save();go('listy')">
+      <div class="row small"><span class="grow">${esc(l.name)}</span><span class="muted">${done}/${l.items.length}</span></div>
+      <div class="bar" style="height:7px"><i style="width:${done/all*100}%;background:var(--blue)"></i></div></div>`;
+  }).join("");
+
+  $("#view").innerHTML = `
+    <div class="card">
+      <h2>🎯 Gotowość domu na ${goal} dni</h2>
+      <div class="muted small">${h.adults} dor. · ${h.kids} dzieci · ${h.pets} zwierząt</div>
+      <hr>
+      <div class="row"><span class="grow">💧 Woda: <b>${fmt(t.water)} l</b></span><span class="big">${fmt(wDays)}</span><span class="muted small">dni</span></div>
+      ${bar(wDays)}
+      <div class="muted small">${wMiss > 0 ? `Brakuje ok. <b style="color:var(--text)">${fmt(wMiss,0)} l</b> (≈ ${Math.ceil(wMiss/5)} butelek 5 l)` : "Cel osiągnięty ✔"}</div>
+      <hr>
+      <div class="row"><span class="grow">🥫 Jedzenie: <b>${fmt(t.kcal/1000)} tys. kcal</b></span><span class="big">${fmt(fDays)}</span><span class="muted small">dni</span></div>
+      ${bar(fDays)}
+      <div class="muted small">${kMiss > 0 ? `Brakuje ok. <b style="color:var(--text)">${fmt(kMiss/1000)} tys. kcal</b> (≈ ${fmt(kMiss/3500)} kg ryżu/kaszy)` : "Cel osiągnięty ✔"}</div>
+      ${S.items.length === 0 ? `<div class="tip small">Zacznij od zakładki <b>Zapasy</b> – dodaj wodę i jedzenie, a tutaj zobaczysz, na ile dni wystarczą.</div>` : ""}
+    </div>
+    ${alerts}
+    <div class="card"><h2>✅ Listy kontrolne</h2>${listsHtml}</div>
+    <details class="card" id="calc"><summary style="font-weight:700;list-style:none">🧮 Kalkulator – domownicy i normy ›</summary>
+      <div class="grid2">
+        <div><label>Dorośli</label><input type="number" min="0" inputmode="numeric" data-h="adults" value="${h.adults}"></div>
+        <div><label>Dzieci</label><input type="number" min="0" inputmode="numeric" data-h="kids" value="${h.kids}"></div>
+        <div><label>Zwierzęta</label><input type="number" min="0" inputmode="numeric" data-h="pets" value="${h.pets}"></div>
+        <div><label>Cel (dni)</label><input type="number" min="1" inputmode="numeric" data-h="days" value="${h.days}"></div>
+      </div>
+      <div class="muted small" style="margin-top:12px">Normy dzienne (możesz zmienić):</div>
+      <div class="grid2">
+        <div><label>Woda dorosły (l)</label><input type="number" step="0.5" data-h="wA" value="${h.wA}"></div>
+        <div><label>Woda dziecko (l)</label><input type="number" step="0.5" data-h="wK" value="${h.wK}"></div>
+        <div><label>Woda zwierzę (l)</label><input type="number" step="0.5" data-h="wP" value="${h.wP}"></div>
+        <div></div>
+        <div><label>kcal dorosły</label><input type="number" step="100" data-h="kA" value="${h.kA}"></div>
+        <div><label>kcal dziecko</label><input type="number" step="100" data-h="kK" value="${h.kK}"></div>
+      </div>
+      <div class="muted small" style="margin-top:10px">Potrzeba dziennie: <b>${fmt(n.waterDay)} l</b> wody i <b>${fmt(n.kcalDay,0)} kcal</b>.
+        Na ${goal} dni: <b>${fmt(n.waterDay*goal,0)} l</b> i <b>${fmt(n.kcalDay*goal/1000)} tys. kcal</b>.</div>
+    </details>
+    <div class="card"><h2>💾 Kopia zapasowa</h2>
+      <div class="muted small">Dane są tylko na tym telefonie. Rób kopię co jakiś czas – np. na kartę SD lub pendrive.</div>
+      <div class="grid2" style="margin-top:10px">
+        <button class="btn sec" onclick="exportData()">Zapisz kopię</button>
+        <button class="btn sec" onclick="$('#imp').click()">Wczytaj kopię</button>
+      </div>
+      <input type="file" id="imp" accept="application/json,.json" style="display:none">
+    </div>`;
+
+  document.querySelectorAll("[data-h]").forEach(inp => inp.onchange = () => {
+    S.house[inp.dataset.h] = Math.max(0, num(inp.value)); save(); renderStart(); $("#calc").open = true;
+  });
+  $("#imp").onchange = importData;
+}
+
+function exportData(){
+  const json = JSON.stringify({app:"gotowi", v:1, date:new Date().toISOString(), data:S}, null, 1);
+  const name = "gotowi-kopia-" + new Date().toISOString().slice(0,10) + ".json";
+  if (hasAndroid()) Android.saveBackup(json, name);
+  else { const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([json],{type:"application/json"})); a.download=name; a.click(); }
+}
+function importData(e){
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const o = JSON.parse(r.result);
+      const d = o.data || o;
+      if (!Array.isArray(d.items)) throw 0;
+      if (!confirm("Zastąpić obecne dane danymi z kopii?")) return;
+      localStorage.setItem(KEY, JSON.stringify(d)); load(); render(); toast("Kopia wczytana");
+    } catch(err){ toast("To nie jest plik kopii Gotowi"); }
+  };
+  r.readAsText(f);
+}
+
+/* ====================== ZAPASY ====================== */
+function renderZapasy(){
+  const chips = [{id:"all", name:"Wszystko", ic:""}, ...CATS].map(c => {
+    const cnt = c.id === "all" ? S.items.length : S.items.filter(i => i.cat === c.id).length;
+    return `<button class="chip ${zapasyCat===c.id?"on":""}" data-c="${c.id}">${c.ic} ${c.name} <span class="muted">${cnt||""}</span></button>`;
+  }).join("");
+  const q = zapasySearch.toLowerCase();
+  const list = S.items
+    .filter(i => (zapasyCat === "all" || i.cat === zapasyCat) && (!q || i.name.toLowerCase().includes(q)))
+    .sort((a,b) => {
+      const da = daysLeft(a.exp), db = daysLeft(b.exp);
+      if (da === null && db === null) return a.name.localeCompare(b.name, "pl");
+      if (da === null) return 1; if (db === null) return -1;
+      return da - db;
+    });
+  const t = totals();
+  $("#view").innerHTML = `
+    <input type="search" id="zs" placeholder="🔍 Szukaj w zapasach…" value="${esc(zapasySearch)}" style="margin-bottom:10px">
+    <div class="chips">${chips}</div>
+    <div class="muted small" style="margin-bottom:8px">Razem: 💧 ${fmt(t.water)} l wody · 🥫 ${fmt(t.kcal/1000)} tys. kcal (bez przeterminowanych)</div>
+    ${list.length ? list.map(i => `
+      <div class="item">
+        <div style="font-size:22px">${catOf(i.cat).ic}</div>
+        <div class="grow" data-edit="${i.id}">
+          <div class="name">${esc(i.name)}</div>
+          <div class="row small" style="gap:6px;margin-top:3px">${expBadge(i.exp)}
+            <span class="muted">${i.cat==="woda" && num(i.per) ? fmt(num(i.qty)*num(i.per))+" l" : ""}${i.cat==="jedz" && num(i.per) ? fmt(num(i.qty)*num(i.per),0)+" kcal" : ""}</span></div>
+        </div>
+        <div class="qty"><button data-m="${i.id}">−</button><span>${fmt(num(i.qty))}<br><span class="muted small" style="font-weight:400">${esc(i.unit||"")}</span></span><button data-p="${i.id}">+</button></div>
+      </div>`).join("")
+    : `<div class="empty">${S.items.length ? "Nic nie pasuje do filtra." : "📦<br>Brak zapasów.<br>Dotknij <b>+ Dodaj</b>, aby dodać pierwszą rzecz."}</div>`}`;
+
+  const zs = $("#zs");
+  zs.oninput = () => { zapasySearch = zs.value; const p = zs.selectionStart; renderZapasy(); const n=$("#zs"); n.focus(); n.setSelectionRange(p,p); };
+  document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { zapasyCat = b.dataset.c; renderZapasy(); });
+  document.querySelectorAll("[data-edit]").forEach(el => el.onclick = () => openItem(el.dataset.edit));
+  document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => changeQty(b.dataset.p, 1));
+  document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => changeQty(b.dataset.m, -1));
+}
+function changeQty(id, d){
+  const it = S.items.find(i => i.id === id); if (!it) return;
+  it.qty = Math.max(0, num(it.qty) + d);
+  if (it.qty === 0){
+    if (confirm(`„${it.name}” – ilość 0. Usunąć z listy?`)) S.items = S.items.filter(i => i.id !== id);
+  }
+  save(); renderZapasy();
+}
+$("#fab").onclick = () => openItem(null);
+
+function openItem(id){
+  const it = id ? S.items.find(i => i.id === id) : {name:"", cat: zapasyCat === "all" ? "jedz" : zapasyCat, qty:1, unit:"szt.", per:"", exp:"", note:""};
+  const presets = id ? "" : `<label>Szybkie dodawanie</label><div>${PRESETS.map((p,k) => `<button class="chip preset" data-pr="${k}">${catOf(p.cat).ic} ${esc(p.name)}</button>`).join("")}</div><hr>`;
+  openSheet(`
+    <h3>${id ? "Edytuj" : "Dodaj do zapasów"}</h3>
+    ${presets}
+    <label>Nazwa</label><input id="f_name" value="${esc(it.name)}" placeholder="np. Konserwa mięsna">
+    <label>Kategoria</label><select id="f_cat">${CATS.map(c => `<option value="${c.id}" ${c.id===it.cat?"selected":""}>${c.ic} ${c.name}</option>`).join("")}</select>
+    <div class="grid2">
+      <div><label>Ilość</label><input id="f_qty" type="number" step="any" inputmode="decimal" value="${esc(it.qty)}"></div>
+      <div><label>Jednostka</label><input id="f_unit" value="${esc(it.unit)}" placeholder="szt., puszka…"></div>
+    </div>
+    <div id="perWrap"><label id="perLbl"></label><input id="f_per" type="number" step="any" inputmode="decimal" value="${esc(it.per)}"></div>
+    <label>Data ważności</label><input id="f_exp" type="date" value="${esc(it.exp)}">
+    <label>Notatka</label><input id="f_note" value="${esc(it.note||"")}" placeholder="np. piwnica, półka 2">
+    <div class="grid2" style="margin-top:16px">
+      ${id ? `<button class="btn danger" id="f_del">Usuń</button>` : `<button class="btn sec" onclick="closeSheet()">Anuluj</button>`}
+      <button class="btn" id="f_save">Zapisz</button>
+    </div>`);
+  const updPer = () => {
+    const c = $("#f_cat").value;
+    $("#perWrap").style.display = (c === "woda" || c === "jedz") ? "block" : "none";
+    $("#perLbl").textContent = c === "woda" ? "Litrów w 1 sztuce/opakowaniu" : "kcal w 1 sztuce/opakowaniu (z etykiety)";
+  };
+  $("#f_cat").onchange = updPer; updPer();
+  document.querySelectorAll("[data-pr]").forEach(b => b.onclick = () => {
+    const p = PRESETS[b.dataset.pr];
+    $("#f_name").value = p.name; $("#f_cat").value = p.cat; $("#f_unit").value = p.unit; $("#f_per").value = p.per || ""; updPer();
+    $("#f_qty").focus();
+  });
+  $("#f_save").onclick = () => {
+    const name = $("#f_name").value.trim();
+    if (!name){ toast("Podaj nazwę"); return; }
+    const data = {name, cat:$("#f_cat").value, qty:Math.max(0,num($("#f_qty").value,1)), unit:$("#f_unit").value.trim(),
+                  per:$("#f_per").value === "" ? "" : num($("#f_per").value), exp:$("#f_exp").value, note:$("#f_note").value.trim()};
+    if (id) Object.assign(it, data); else S.items.push({id:uid(), ...data});
+    save(); closeSheet(); render(); toast(id ? "Zapisano" : "Dodano");
+  };
+  if (id) $("#f_del").onclick = () => { if (confirm("Usunąć „" + it.name + "”?")){ S.items = S.items.filter(i => i.id !== id); save(); closeSheet(); render(); } };
+}
+
+/* ====================== LISTY ====================== */
+function renderListy(){
+  if (!S.lists[S.curList]) S.curList = Object.keys(S.lists)[0];
+  const l = S.lists[S.curList];
+  const chips = Object.entries(S.lists).map(([id,x]) => `<button class="chip ${id===S.curList?"on":""}" data-l="${id}">${esc(x.name)}</button>`).join("")
+              + `<button class="chip" id="newList">+ Nowa lista</button>`;
+  const done = l.items.filter(x => x.done).length;
+  $("#view").innerHTML = `
+    <div class="chips">${chips}</div>
+    <div class="card">
+      <div class="row"><h2 class="grow" style="margin:0">${esc(l.name)}</h2><span class="muted">${done}/${l.items.length}</span></div>
+      <div class="bar" style="height:7px"><i style="width:${l.items.length ? done/l.items.length*100 : 0}%;background:var(--blue)"></i></div>
+      ${l.items.map((x,k) => `<div class="check ${x.done?"done":""}"><div class="box" data-k="${k}">${x.done?"✓":""}</div><div class="t grow" data-k="${k}">${esc(x.t)}</div><button class="x" data-del="${k}">×</button></div>`).join("") || `<div class="empty">Lista jest pusta</div>`}
+      <div class="row" style="margin-top:10px"><input id="newItem" placeholder="Dodaj pozycję…"><button class="btn" id="addItem">+</button></div>
+    </div>
+    <div class="grid2">
+      <button class="btn sec" id="shareMiss">📤 Wyślij braki</button>
+      <button class="btn sec" id="resetList">↺ Odznacz wszystko</button>
+    </div>
+    <button class="btn sec full" id="delList" style="margin-top:10px;color:var(--bad)">Usuń tę listę</button>`;
+
+  document.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { S.curList = b.dataset.l; save(); renderListy(); });
+  document.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { const x = l.items[b.dataset.k]; x.done = !x.done; save(); renderListy(); });
+  document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { l.items.splice(b.dataset.del, 1); save(); renderListy(); });
+  const add = () => { const v = $("#newItem").value.trim(); if (!v) return; l.items.push({t:v, done:false}); save(); renderListy(); $("#newItem").focus(); };
+  $("#addItem").onclick = add;
+  $("#newItem").onkeydown = e => { if (e.key === "Enter") add(); };
+  $("#resetList").onclick = () => { if (confirm("Odznaczyć wszystkie pozycje?")){ l.items.forEach(x => x.done = false); save(); renderListy(); } };
+  $("#shareMiss").onclick = () => {
+    const miss = l.items.filter(x => !x.done).map(x => "☐ " + x.t);
+    if (!miss.length){ toast("Wszystko odhaczone 👍"); return; }
+    const txt = `${l.name} – do skompletowania:\n` + miss.join("\n");
+    if (hasAndroid()) Android.shareText(txt); else { navigator.clipboard && navigator.clipboard.writeText(txt); toast("Skopiowano"); }
+  };
+  $("#newList").onclick = () => {
+    const n = prompt("Nazwa nowej listy:"); if (!n || !n.trim()) return;
+    const id = uid(); S.lists[id] = {name:n.trim(), items:[]}; S.curList = id; save(); renderListy();
+  };
+  $("#delList").onclick = () => {
+    if (Object.keys(S.lists).length <= 1){ toast("Musi zostać przynajmniej jedna lista"); return; }
+    if (!confirm(`Usunąć listę „${l.name}”?`)) return;
+    delete S.lists[S.curList]; S.curList = Object.keys(S.lists)[0]; save(); renderListy();
+  };
+}
+
+/* ====================== PORADNIK ====================== */
+const GUIDE = [
+{ic:"⚡", t:"Brak prądu (blackout)", h:`
+<h4>Od razu</h4><ul>
+<li>Sprawdź, czy prąd zniknął tylko u Ciebie (bezpieczniki) czy w całej okolicy.</li>
+<li>Wyłącz z gniazdek wrażliwy sprzęt (komputer, TV) – po powrocie prądu mogą wystąpić skoki napięcia. Zostaw włączoną jedną lampkę, żeby wiedzieć, kiedy prąd wróci.</li>
+<li>Oszczędzaj telefon: tryb oszczędzania energii, mniejsza jasność, wyłącz zbędne aplikacje. Powerbank zostaw na komunikację.</li>
+<li>Włącz radio na baterie – komunikaty nadaje m.in. Polskie Radio (Jedynka, także na falach długich).</li></ul>
+<h4>Lodówka i zamrażarka</h4><ul>
+<li>Nie otwieraj bez potrzeby. Zamknięta lodówka trzyma chłód ok. 4 godziny, pełna zamrażarka ok. 48 godzin (do połowy pełna – ok. 24 h).</li>
+<li>Najpierw zjadaj produkty z lodówki, potem z zamrażarki, na końcu zapasy trwałe.</li>
+<li>W zimie produkty można przechować na balkonie, w zamkniętym pojemniku.</li></ul>
+<h4>Światło i ciepło</h4><ul>
+<li>Używaj latarek i lampek LED zamiast świec. Świece – tylko pod nadzorem, z dala od firanek, nie zostawiaj ich na noc.</li>
+<li>Zbierz domowników w jednym, najmniejszym pomieszczeniu, zasłoń okna, uszczelnij drzwi kocem.</li></ul>
+<div class="warnbox"><b>Agregat prądotwórczy</b> – nigdy w domu, garażu ani na zamkniętym balkonie. Spaliny zawierają czad (CO), który zabija bez ostrzeżenia. Tylko na zewnątrz, z dala od okien.</div>`},
+
+{ic:"🚱", t:"Brak wody i uzdatnianie", h:`
+<h4>Ile wody</h4><ul>
+<li>Licz ok. <b>3 litry na osobę dziennie</b> (picie + gotowanie). Do higieny potrzeba więcej – trzymaj osobny zapas wody użytkowej.</li>
+<li>Gdy zapowiadają przerwę w dostawie – napełnij wannę, garnki i butelki.</li>
+<li>Awaryjne źródło w domu: woda w bojlerze/podgrzewaczu (zakręć dopływ, spuść kranikiem na dole) i zbiorniku spłuczki (tylko do celów higienicznych).</li></ul>
+<h4>Uzdatnianie wody niepewnej</h4><ol>
+<li><b>Odstaw i przefiltruj</b> mętną wodę przez kilka warstw czystego materiału lub filtr do kawy.</li>
+<li><b>Gotuj</b> – doprowadź do intensywnego wrzenia i gotuj co najmniej 1 minutę. To najpewniejsza metoda.</li>
+<li>Gdy nie możesz gotować: tabletki do uzdatniania wody (dawkuj wg instrukcji na opakowaniu) albo filtr turystyczny.</li>
+<li>Przechowuj w czystych, zamkniętych pojemnikach.</li></ol>
+<div class="tip">Butelkowaną wodę ze sklepu wymieniaj zgodnie z datą na etykiecie – zużywaj na bieżąco i odkupuj.</div>
+<div class="warnbox">Gotowanie nie usuwa chemikaliów (paliwo, nawozy, środki chemiczne). Wody z podejrzeniem skażenia chemicznego nie pij.</div>`},
+
+{ic:"🔥", t:"Brak gazu / ogrzewania zimą", h:`
+<ul>
+<li>Ubierz się warstwowo, czapka w domu naprawdę pomaga. Śpij w śpiworze, pod kilkoma kocami.</li>
+<li>Ogrzewaj jedno pomieszczenie – najlepiej od południa, z najmniejszą liczbą okien. Zasłoń okna kocami w nocy, odsłoń w słońcu.</li>
+<li>Pij ciepłe napoje i jedz regularnie – organizm potrzebuje kalorii, żeby się ogrzać.</li>
+<li>Gotuj na kuchence turystycznej <b>tylko przy otwartym oknie</b> lub na zewnątrz.</li>
+<li>Gdy czujesz zapach gazu: nie włączaj światła ani urządzeń, nie używaj ognia, otwórz okna, zakręć zawór, wyjdź i dzwoń na <b>992</b> lub <b>112</b>.</li></ul>
+<div class="warnbox"><b>Czad (tlenek węgla, CO)</b> jest bezwonny. Objawy: ból głowy, senność, nudności, zawroty głowy. Nigdy nie ogrzewaj domu grillem, kuchenką gazową z otwartym piekarnikiem ani agregatem. Miej czujnik CO na baterie.</div>
+<h4>Podejrzenie zatrucia czadem</h4><ol>
+<li>Otwórz okna, wyprowadź wszystkich na świeże powietrze.</li>
+<li>Zadzwoń 112.</li>
+<li>Osoba nieprzytomna, która nie oddycha – rozpocznij RKO (patrz: Pierwsza pomoc).</li></ol>`},
+
+{ic:"🥶", t:"Mróz i wychłodzenie", h:`
+<h4>Objawy wychłodzenia (hipotermii)</h4><ul>
+<li>Silne dreszcze, zimna i blada skóra, spowolnienie, niewyraźna mowa, dezorientacja.</li>
+<li>Gdy dreszcze ustępują, a osoba robi się senna i apatyczna – to stan poważny.</li></ul>
+<h4>Co robić</h4><ol>
+<li>Przenieś do ciepłego miejsca, zdejmij mokre ubrania.</li>
+<li>Okryj kocem, kocem termicznym (srebrną stroną do ciała), osłoń głowę i szyję.</li>
+<li>Ogrzewaj stopniowo – tułów przed kończynami. Nie masuj kończyn, nie nacieraj śniegiem.</li>
+<li>Jeśli osoba jest przytomna i może połykać – ciepły, słodki napój (bez alkoholu).</li>
+<li>Poważne objawy – dzwoń 112. Obchodź się z poszkodowanym delikatnie.</li></ol>
+<div class="tip">Odmrożenia: nie pocieraj, ogrzewaj letnią (nie gorącą) wodą lub ciepłem ciała, nie przekłuwaj pęcherzy.</div>`},
+
+{ic:"🌊", t:"Powódź", h:`
+<h4>Przed</h4><ul>
+<li>Śledź komunikaty i alerty RCB. Przygotuj plecak ewakuacyjny i dokumenty w wodoodpornych torbach.</li>
+<li>Przenieś cenne rzeczy, chemikalia i żywność na wyższe piętro.</li>
+<li>Zatankuj auto, naładuj telefony i powerbanki.</li></ul>
+<h4>Gdy woda nadchodzi</h4><ul>
+<li>Wyłącz prąd główny i zakręć gaz, jeśli możesz zrobić to bezpiecznie.</li>
+<li>Ewakuuj się, gdy każą służby – nie czekaj do ostatniej chwili.</li>
+<li><b>Nie wchodź i nie wjeżdżaj w płynącą wodę.</b> Już niewielka warstwa szybko płynącej wody może przewrócić człowieka, a nieco głębsza – porwać samochód.</li>
+<li>Gdy jesteś uwięziony – idź na najwyższe piętro/dach, sygnalizuj latarką i kolorowym materiałem.</li></ul>
+<h4>Po</h4><ul>
+<li>Nie wracaj, dopóki służby nie pozwolą. Nie włączaj instalacji elektrycznej, zanim nie sprawdzi jej fachowiec.</li>
+<li>Żywność i woda, które miały kontakt z powodzią – do wyrzucenia.</li></ul>`},
+
+{ic:"🧯", t:"Pożar", h:`
+<ul>
+<li>Zadzwoń <b>112</b> lub <b>998</b>. Podaj adres, co się pali, czy są ludzie w środku.</li>
+<li>Mały pożar w zarodku – gaśnica lub koc gaśniczy. <b>Płonącego oleju nie gaś wodą</b> – przykryj pokrywką/kocem, wyłącz palnik.</li>
+<li>Urządzeń elektrycznych pod napięciem nie gaś wodą.</li>
+<li>Uciekaj nisko przy podłodze – dym zabija szybciej niż ogień. Zamykaj za sobą drzwi.</li>
+<li>Przed otwarciem drzwi dotknij ich wierzchem dłoni – gorące? Nie otwieraj, szukaj innej drogi.</li>
+<li>Gdy nie da się uciec: uszczelnij drzwi mokrymi ręcznikami, podejdź do okna i wzywaj pomocy.</li>
+<li>Nie używaj windy. Nie wracaj po rzeczy.</li></ul>`},
+
+{ic:"🎒", t:"Ewakuacja", h:`
+<ul>
+<li>Słuchaj poleceń służb i komunikatów (radio, alerty RCB w telefonie).</li>
+<li>Weź plecak ewakuacyjny, dokumenty, leki, telefon i ładowarkę/powerbank.</li>
+<li>Wyłącz prąd, zakręć gaz i wodę, zamknij okna i drzwi.</li>
+<li>Ubierz się odpowiednio do pogody, załóż wygodne, pełne buty.</li>
+<li>Zostaw kartkę, dokąd się udajesz (w umówionym miejscu).</li>
+<li>Pomóż sąsiadom – osobom starszym i z niepełnosprawnościami.</li>
+<li>Zwierzęta zabierz ze sobą (smycz, transporter, karma).</li></ul>
+<div class="tip">Ustal z rodziną dwa miejsca spotkania: blisko domu i poza okolicą. Wpisz je w zakładce <b>SOS → Plan rodzinny</b>.</div>`},
+
+{ic:"📢", t:"Syreny alarmowe i ostrzeżenia", h:`
+<ul>
+<li><b>Ogłoszenie alarmu</b> – modulowany (wznoszący się i opadający) dźwięk syreny przez 3 minuty.</li>
+<li><b>Odwołanie alarmu</b> – ciągły dźwięk syreny przez 3 minuty.</li>
+<li>Komunikaty mogą być nadawane też przez radio, telewizję i SMS-y <b>Alert RCB</b>.</li></ul>
+<h4>Gdy słyszysz alarm</h4><ol>
+<li>Zachowaj spokój, włącz radio/TV i sprawdź komunikaty.</li>
+<li>Postępuj zgodnie z poleceniami służb (pozostań w domu lub ewakuuj się).</li>
+<li>Jeśli każą zostać w domu: zamknij okna i drzwi, wyłącz wentylację, przejdź do pomieszczenia bez okien lub z jak najmniejszą ich liczbą.</li></ol>`},
+
+{ic:"🩹", t:"Pierwsza pomoc – najważniejsze", h:`
+<div class="warnbox">To skrót, nie zastąpi kursu. Zawsze najpierw zadbaj o własne bezpieczeństwo i dzwoń <b>112</b>.</div>
+<h4>Osoba nieprzytomna – RKO</h4><ol>
+<li>Sprawdź bezpieczeństwo, potrząśnij za ramiona i głośno zapytaj „Czy wszystko w porządku?”.</li>
+<li>Udrożnij drogi oddechowe (odchyl głowę, unieś żuchwę). Sprawdź oddech – patrz, słuchaj, czuj do 10 sekund.</li>
+<li>Nie oddycha prawidłowo → dzwoń 112 (włącz głośnik), poproś kogoś o AED.</li>
+<li><b>30 uciśnięć</b> na środku klatki piersiowej, głębokość 5–6 cm, tempo 100–120/min, potem <b>2 oddechy</b> ratownicze (jeśli umiesz i możesz). Kontynuuj do przyjazdu pomocy.</li>
+<li>Gdy przyniosą AED – włącz go i wykonuj polecenia głosowe.</li></ol>
+<h4>Oddycha, ale jest nieprzytomny</h4><ul><li>Ułóż w pozycji bocznej bezpiecznej, okryj, sprawdzaj oddech co chwilę.</li></ul>
+<h4>Silny krwotok</h4><ol>
+<li>Rękawiczki, jeśli masz. Mocno uciśnij ranę bezpośrednio (kompres, materiał).</li>
+<li>Załóż opatrunek uciskowy. Gdy przesiąka – dołóż kolejną warstwę, nie zdejmuj poprzedniej.</li>
+<li>Zagrażający życiu krwotok z kończyny, którego nie da się zatamować – opaska uciskowa powyżej rany; zanotuj godzinę założenia.</li></ol>
+<h4>Oparzenia</h4><ul>
+<li>Chłodź letnią/chłodną bieżącą wodą przez ok. 10–20 minut. Nie lodem.</li>
+<li>Zdejmij biżuterię, ale nie odrywaj przyklejonych ubrań. Nie przekłuwaj pęcherzy, nie smaruj tłuszczem.</li>
+<li>Przykryj jałowym opatrunkiem lub czystą folią spożywczą.</li></ul>
+<h4>Zadławienie (osoba dorosła, przytomna)</h4><ul>
+<li>Zachęcaj do kaszlu. Nie pomaga – 5 uderzeń między łopatki, potem 5 uciśnięć nadbrzusza (rękoczyn Heimlicha). Powtarzaj na zmianę.</li>
+<li>Gdy straci przytomność – 112 i RKO.</li></ul>`},
+
+{ic:"🧼", t:"Higiena bez bieżącej wody", h:`
+<ul>
+<li>Myj ręce zawsze po toalecie i przed jedzeniem – choćby odrobiną wody z mydłem albo żelem antybakteryjnym.</li>
+<li>Chusteczki nawilżane, suchy szampon, jednorazowe naczynia oszczędzają wodę.</li>
+<li>Awaryjna toaleta: wiadro z pokrywą wyłożone dwoma workami, po użyciu posyp trocinami/żwirkiem/wapnem. Szczelnie zamykaj worki.</li>
+<li>Śmieci przechowuj w szczelnych workach, z dala od mieszkania.</li>
+<li>Wodę z mycia wykorzystaj ponownie do spłukania toalety.</li></ul>`},
+
+{ic:"📻", t:"Łączność i informacja", h:`
+<ul>
+<li>Radio na baterie lub korbkę to podstawa, gdy nie działa internet i sieć komórkowa.</li>
+<li>Gdy sieć jest przeciążona – wysyłaj SMS zamiast dzwonić (łatwiej przechodzi).</li>
+<li>Ustal z rodziną, kto do kogo dzwoni i jedną osobę kontaktową spoza okolicy.</li>
+<li>Trzymaj listę ważnych numerów na papierze – telefon może się rozładować.</li>
+<li>Numer <b>112</b> możesz wybrać także bez karty SIM i bez zasięgu swojej sieci (przez inną dostępną sieć).</li>
+<li>Nie powielaj niesprawdzonych informacji – w kryzysie szybko rozchodzą się plotki i dezinformacja.</li></ul>`},
+
+{ic:"🥫", t:"Jak robić i trzymać zapasy", h:`
+<ul>
+<li>Zacznij od <b>3 dni</b>, potem rozbudowuj do 7 i 14 dni.</li>
+<li>Kupuj to, co i tak jecie – wtedy łatwo rotować: zjadasz najstarsze, dokupujesz nowe (zasada: pierwsze weszło – pierwsze wyszło).</li>
+<li>Wybieraj produkty niewymagające lodówki i długiego gotowania: konserwy, kasze, ryż, makaron, płatki, suchary, orzechy, masło orzechowe, miód, dżem, mleko UHT, gotowe dania w słoikach.</li>
+<li>Pamiętaj o otwieraczu do puszek, soli, cukrze, kawie/herbacie.</li>
+<li>Przechowuj w chłodnym, suchym i ciemnym miejscu, z dala od chemii.</li>
+<li>Uwzględnij potrzeby specjalne: dieta, alergie, jedzenie dla dzieci, karma dla zwierząt.</li>
+<li>Leki stałe – zapas co najmniej na tydzień, z kontrolą dat.</li></ul>
+<div class="tip">W aplikacji wpisuj kcal z etykiety – ekran Start policzy, na ile dni wystarczy jedzenia dla Twojego domu.</div>`}
+];
+function renderPoradnik(){
+  const q = guideSearch.toLowerCase();
+  const strip = s => s.replace(/<[^>]+>/g, " ").toLowerCase();
+  const list = GUIDE.filter(g => !q || g.t.toLowerCase().includes(q) || strip(g.h).includes(q));
+  $("#view").innerHTML = `
+    <input type="search" id="gs" placeholder="🔍 Szukaj w poradniku (np. czad, woda)…" value="${esc(guideSearch)}" style="margin-bottom:12px">
+    ${list.map(g => `<details class="guide" ${q ? "open" : ""}><summary><span style="font-size:22px">${g.ic}</span>${g.t}</summary><div class="body">${g.h}</div></details>`).join("") || `<div class="empty">Brak wyników</div>`}
+    <div class="muted small" style="margin-top:14px">Poradnik ma charakter ogólny. Zawsze stosuj się do poleceń służb i komunikatów władz. Warto przejść kurs pierwszej pomocy.</div>`;
+  const gs = $("#gs");
+  gs.oninput = () => { guideSearch = gs.value; const p = gs.selectionStart; renderPoradnik(); const n=$("#gs"); n.focus(); n.setSelectionRange(p,p); };
+}
+
+/* ====================== SOS ====================== */
+const NUMBERS = [
+  ["112","Numer alarmowy (wszystkie służby)"],
+  ["999","Pogotowie ratunkowe"],
+  ["998","Straż pożarna"],
+  ["997","Policja"],
+  ["992","Pogotowie gazowe"],
+  ["991","Pogotowie energetyczne"],
+  ["994","Pogotowie wodociągowe"],
+  ["986","Straż miejska (w wielu miastach)"]
+];
+let torchState = false, sosState = false;
+function renderSos(){
+  const torchOk = hasAndroid() && Android.hasTorch();
+  $("#view").innerHTML = `
+    <div class="sosbtns">
+      <button id="bTorch" class="${torchState?"on":""}"><span class="ic">🔦</span>Latarka ${torchState?"WŁ.":""}</button>
+      <button id="bSos" class="red ${sosState?"on":""}"><span class="ic">🆘</span>SOS światłem ${sosState?"WŁ.":""}</button>
+      <button id="bWhite"><span class="ic">⬜</span>Ekran-latarka</button>
+      <button id="bRed"><span class="ic">🟥</span>Czerwone światło</button>
+    </div>
+    ${!torchOk ? `<div class="muted small" style="margin:-4px 0 12px">Latarka z diody działa tylko w aplikacji na telefonie z lampą błyskową.</div>` : ""}
+    <div class="card"><h2>📞 Numery alarmowe</h2>
+      ${NUMBERS.map(([n,d]) => `<a class="num" href="tel:${n}"><b>${n}</b><span class="small">${d}</span><span class="call">📞</span></a>`).join("")}
+    </div>
+    <div class="card"><h2>👨‍👩‍👧 Moje kontakty</h2>
+      ${S.contacts.map((c,k) => `<div class="num"><a href="tel:${esc(c.phone)}" style="color:inherit;text-decoration:none;flex:1"><div style="font-weight:600">${esc(c.name)}</div><div class="muted small">${esc(c.phone)}</div></a><a class="call" href="tel:${esc(c.phone)}" style="text-decoration:none">📞</a><button class="x" data-dc="${k}">×</button></div>`).join("") || `<div class="muted small">Dodaj bliskich, sąsiadów, lekarza, osobę kontaktową spoza okolicy.</div>`}
+      <div class="grid2" style="margin-top:10px"><input id="cName" placeholder="Imię / kto"><input id="cPhone" type="tel" placeholder="Numer"></div>
+      <button class="btn full" id="cAdd" style="margin-top:8px">Dodaj kontakt</button>
+    </div>
+    <div class="card"><h2>🗺️ Plan rodzinny</h2>
+      <label>Miejsce spotkania blisko domu</label><input data-plan="meet1" value="${esc(S.plan.meet1)}" placeholder="np. przed szkołą przy ul. …">
+      <label>Miejsce spotkania poza okolicą</label><input data-plan="meet2" value="${esc(S.plan.meet2)}" placeholder="np. u babci w …">
+      <label>Notatki (leki, choroby, grupa krwi, kto kogo odbiera…)</label><textarea data-plan="notes" rows="4">${esc(S.plan.notes)}</textarea>
+      <button class="btn sec full" id="planShare" style="margin-top:10px">📤 Wyślij plan rodzinie</button>
+    </div>`;
+
+  $("#bTorch").onclick = () => {
+    if (!torchOk){ toast("Brak lampy błyskowej"); return; }
+    torchState = !torchState; sosState = false; Android.torch(torchState); renderSos();
+  };
+  $("#bSos").onclick = () => {
+    if (!torchOk){ openLight("sos"); return; }
+    sosState = !sosState; torchState = false; Android.sos(sosState); renderSos();
+  };
+  $("#bWhite").onclick = () => openLight("#ffffff");
+  $("#bRed").onclick = () => openLight("#b00000");
+  document.querySelectorAll("[data-dc]").forEach(b => b.onclick = () => {
+    const c = S.contacts[b.dataset.dc];
+    if (confirm("Usunąć kontakt " + c.name + "?")){ S.contacts.splice(b.dataset.dc,1); save(); renderSos(); }
+  });
+  $("#cAdd").onclick = () => {
+    const name = $("#cName").value.trim(), phone = $("#cPhone").value.replace(/[^\d+]/g, "");
+    if (!name || !phone){ toast("Podaj imię i numer"); return; }
+    S.contacts.push({name, phone}); save(); renderSos();
+  };
+  document.querySelectorAll("[data-plan]").forEach(i => i.oninput = () => { S.plan[i.dataset.plan] = i.value; save(); });
+  $("#planShare").onclick = () => {
+    const p = S.plan;
+    const txt = `PLAN RODZINNY NA WYPADEK KRYZYSU\n\nMiejsce spotkania (blisko): ${p.meet1||"-"}\nMiejsce spotkania (dalej): ${p.meet2||"-"}\n\n${p.notes||""}\n\nKontakty:\n` +
+      S.contacts.map(c => `${c.name}: ${c.phone}`).join("\n") + `\n\nAlarmowy: 112`;
+    if (hasAndroid()) Android.shareText(txt); else { navigator.clipboard && navigator.clipboard.writeText(txt); toast("Skopiowano"); }
+  };
+}
+
+// Pełnoekranowe światło z ekranu (biały, czerwony – nie oślepia w nocy, lub miganie SOS)
+let lightTimer = null;
+function openLight(mode){
+  const L = $("#light");
+  L.style.display = "flex";
+  if (hasAndroid()) Android.brightScreen(true);
+  if (mode === "sos"){
+    const pat = [1,1,1,1,1,3, 3,1,3,1,3,3, 1,1,1,1,1,7]; let k = 0;
+    const tick = () => { L.style.background = k % 2 === 0 ? "#fff" : "#000"; const d = pat[k]*250; k = (k+1) % pat.length; lightTimer = setTimeout(tick, d); };
+    tick();
+  } else L.style.background = mode;
+}
+function closeLight(){
+  clearTimeout(lightTimer); lightTimer = null;
+  $("#light").style.display = "none";
+  if (hasAndroid()) Android.brightScreen(false);
+}
+$("#light").onclick = closeLight;
+
+/* ====================== ARKUSZ (okno dolne) ====================== */
+function openSheet(html){ $("#sheet").innerHTML = html; $("#sheetBg").style.display = "block"; requestAnimationFrame(() => $("#sheet").classList.add("open")); }
+function closeSheet(){ $("#sheet").classList.remove("open"); $("#sheetBg").style.display = "none"; }
+$("#sheetBg").onclick = closeSheet;
+
+/* ====================== START ====================== */
+load();
+go("start");
+</script>
+</body>
+</html>
