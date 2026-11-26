@@ -91,7 +91,7 @@
 </style>
 </head>
 <body>
-<header><h1 id="title">Crisis Help</h1><span class="tag">● offline</span></header>
+<header><h1 id="title">Crisis Help</h1><span class="tag">● offline</span><button id="infoBtn" aria-label="O aplikacji" style="background:none;border:1px solid var(--line);color:var(--text);border-radius:50%;width:32px;height:32px;font-size:16px">ℹ</button></header>
 <main id="view"></main>
 
 <button class="fab" id="fab" style="display:none">+ Dodaj</button>
@@ -248,7 +248,7 @@ function needs(){
 
 /* ====================== NAWIGACJA ====================== */
 let tab = "start", zapasyCat = "all", zapasySearch = "", guideSearch = "";
-const TITLES = {start:"Crisis Help", ile:"Przelicznik zapasów", zapasy:"Zapasy", listy:"Listy kontrolne", poradnik:"Poradnik", sos:"SOS i kontakty"};
+const TITLES = {about:"O aplikacji", start:"Crisis Help", ile:"Przelicznik zapasów", zapasy:"Zapasy", listy:"Listy kontrolne", poradnik:"Poradnik", sos:"SOS i kontakty"};
 function go(t){
   tab = t;
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
@@ -257,7 +257,7 @@ function go(t){
   render();
   window.scrollTo(0,0);
 }
-function render(){ ({start:renderStart, ile:renderIle, zapasy:renderZapasy, listy:renderListy, poradnik:renderPoradnik, sos:renderSos})[tab](); }
+function render(){ ({about:renderAbout, start:renderStart, ile:renderIle, zapasy:renderZapasy, listy:renderListy, poradnik:renderPoradnik, sos:renderSos})[tab](); }
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => go(b.dataset.tab));
 
 window.goBack = function(){
@@ -324,7 +324,8 @@ function renderStart(){
         <button class="btn sec" onclick="$('#imp').click()">Wczytaj kopię</button>
       </div>
       <input type="file" id="imp" accept="application/json,.json" style="display:none">
-    </div>`;
+    </div>
+    <div class="muted small" style="text-align:center;margin-top:4px" onclick="go('about')">ℹ O aplikacji · zastrzeżenia · prywatność</div>`;
 
   $("#imp").onchange = importData;
 }
@@ -765,6 +766,7 @@ function renderPoradnik(){
   const strip = s => s.replace(/<[^>]+>/g, " ").toLowerCase();
   const list = GUIDE.filter(g => !q || g.t.toLowerCase().includes(q) || strip(g.h).includes(q));
   $("#view").innerHTML = `
+    <div class="warnbox small" style="margin-top:0">Porady są ogólne i nie zastępują kursu pierwszej pomocy ani poleceń służb. W zagrożeniu życia dzwoń <a href="tel:112" style="color:#fff;font-weight:700">112</a>.</div>
     <input type="search" id="gs" placeholder="🔍 Szukaj w poradniku (np. czad, woda)…" value="${esc(guideSearch)}" style="margin-bottom:12px">
     ${list.map(g => `<details class="guide" ${q ? "open" : ""}><summary><span style="font-size:22px">${g.ic}</span>${g.t}</summary><div class="body">${g.h}</div></details>`).join("") || `<div class="empty">Brak wyników</div>`}
     <div class="muted small" style="margin-top:14px">Poradnik ma charakter ogólny. Zawsze stosuj się do poleceń służb i komunikatów władz. Warto przejść kurs pierwszej pomocy.</div>`;
@@ -856,6 +858,56 @@ function closeLight(){
 }
 $("#light").onclick = closeLight;
 
+/* ====================== O APLIKACJI ====================== */
+const DISCLAIMER = `
+  <ul style="padding-left:20px;margin:6px 0">
+    <li>Informacje w aplikacji mają charakter <b>ogólny i edukacyjny</b>. Nie są poradą medyczną ani prawną.</li>
+    <li>Poradnik <b>nie zastępuje kursu pierwszej pomocy</b> ani pomocy lekarza.</li>
+    <li>W sytuacji kryzysowej zawsze <b>stosuj się do poleceń służb</b> i komunikatów władz (radio, Alert RCB).</li>
+    <li>W zagrożeniu życia lub zdrowia <b>dzwoń na 112</b>.</li>
+    <li>Wyliczenia zapasów (kalorie, koszyk, liczba sztuk) są <b>orientacyjne</b> – dostosuj je do potrzeb, wieku i stanu zdrowia domowników.</li>
+    <li>Aplikacja jest prywatnym projektem i <b>nie jest aplikacją rządową</b> ani nie jest powiązana z MON, MSWiA czy RCB.</li>
+    <li>Autor nie odpowiada za skutki decyzji podjętych wyłącznie na podstawie aplikacji.</li>
+  </ul>`;
+function renderAbout(){
+  const ver = hasAndroid() && Android.version ? "Wersja " + Android.version() : "Podgląd w przeglądarce";
+  $("#view").innerHTML = `
+    <div class="card" style="text-align:center">
+      <div style="font-size:44px">🛡️</div>
+      <h2 style="justify-content:center;margin:6px 0 2px">Crisis Help</h2>
+      <div class="muted small">${esc(ver)} · działa w 100% offline</div>
+    </div>
+    <div class="card"><h2>⚠️ Ważne – przeczytaj</h2><div class="small">${DISCLAIMER}</div>
+      <a href="tel:112" style="display:block;text-align:center;text-decoration:none;margin-top:10px;background:var(--bad);color:#fff;border-radius:10px;padding:12px;font-weight:700">📞 Zadzwoń 112</a>
+    </div>
+    <div class="card"><h2>🔒 Prywatność</h2><div class="small">
+      <ul style="padding-left:20px;margin:6px 0">
+        <li>Aplikacja <b>nie ma dostępu do internetu</b> (nie prosi o takie uprawnienie).</li>
+        <li><b>Nie zbiera, nie wysyła i nie sprzedaje</b> żadnych danych. Brak reklam, kont i analityki.</li>
+        <li>Zapasy, listy, kontakty i plan rodzinny są zapisane <b>tylko na tym telefonie</b>. Odinstalowanie aplikacji je usuwa – rób kopię zapasową.</li>
+        <li>Latarka korzysta z lampy błyskowej, bez robienia zdjęć.</li>
+        <li>Dane opuszczają telefon tylko wtedy, gdy sam je udostępnisz (przycisk „Wyślij”) lub zapiszesz kopię do pliku.</li>
+      </ul></div></div>
+    <div class="card"><h2>📚 Źródła</h2><div class="small">
+      Zalecenia dotyczące zapasów (min. 3 dni, min. 3 l wody na osobę na dobę, wyposażenie apteczki i domu) na podstawie rządowego
+      „Poradnika bezpieczeństwa” (MON, MSWiA, RCB, 2025), dostępnego na gov.pl i w aplikacji mObywatel. Treści w aplikacji zostały opracowane samodzielnie.
+      Wartości kaloryczne i skład koszyka są orientacyjne.</div></div>
+    <div class="card"><h2>👤 Autor</h2><div class="small">Przemysław Szydłowski · projekt prywatny, niekomercyjny<br>
+      <span class="muted">Kod: github.com/PrzemekSzydlowski/Crisis-Help</span></div></div>
+    <button class="btn sec full" onclick="go('start')">← Wróć</button>`;
+}
+$("#infoBtn").onclick = () => go("about");
+
+// Jednorazowe zastrzeżenie przy pierwszym uruchomieniu
+function firstRunNotice(){
+  if (S.accepted) return;
+  openSheet(`<h3>👋 Witaj w Crisis Help</h3>
+    <div class="small">${DISCLAIMER}</div>
+    <div class="small muted" style="margin:6px 0 14px">Aplikacja działa bez internetu, a Twoje dane zostają tylko na tym telefonie.</div>
+    <button class="btn full" id="accept">Rozumiem</button>`);
+  $("#accept").onclick = () => { S.accepted = true; save(); closeSheet(); };
+}
+
 /* ====================== ARKUSZ (okno dolne) ====================== */
 function openSheet(html){ $("#sheet").innerHTML = html; $("#sheetBg").style.display = "block"; requestAnimationFrame(() => $("#sheet").classList.add("open")); }
 function closeSheet(){ $("#sheet").classList.remove("open"); $("#sheetBg").style.display = "none"; }
@@ -864,6 +916,7 @@ $("#sheetBg").onclick = closeSheet;
 /* ====================== START ====================== */
 load();
 go("start");
+firstRunNotice();
 </script>
 </body>
 </html>

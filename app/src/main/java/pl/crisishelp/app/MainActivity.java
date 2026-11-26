@@ -180,6 +180,12 @@ public class MainActivity extends Activity {
     /** Funkcje dostępne ze strony jako window.Android */
     private class Bridge {
         @JavascriptInterface
+        public String version() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+            catch (Exception e) { return "?"; }
+        }
+
+        @JavascriptInterface
         public boolean hasTorch() { return torchId != null; }
 
         @JavascriptInterface
